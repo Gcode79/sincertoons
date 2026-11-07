@@ -1,23 +1,42 @@
 # Sinceretoons — site source
 
-This repository holds the live site source for **Sinceretoons**, the 3D animated toon channel about the Sincere family — Marcus, Elena, Eli, and Luna. The site is the channel's front door: it introduces the family and gives away the free Family Kindness Sheet.
+## 1. What this project is
 
-- **Live site:** https://sinceretoons.pages.dev
-- **What it serves:** the capture site, version v5.3 — the fingerprinted bundle deployed to Cloudflare Pages on 2026-11-02 and verified live at the edge.
-- **Handles:** @sinceretoons on Instagram, Threads, and YouTube. Display name: The Sincere Family.
+Sinceretoons is a 3D animated toon channel about the Sincere family — Marcus, Elena, Eli, and Luna. It publishes short family comedy skits (about 30 seconds each), every one built around a kind point a parent can pass on: noticing the small things, telling the truth, making room for everybody. It is made for parents and families.
 
-## What this repo holds
+**Status: live.** Season 1 — 20 episodes — is published on Instagram, and the full Season 1 compilation is live on YouTube as the channel's front door there. This repository serves the channel's website: the front door that introduces the family and gives away the free Family Kindness Sheet, a printable of five kindness missions from the episodes.
 
-The exact files the live site deploys from:
+## 2. Live surfaces
 
-- `index.html` — the page (cast lineup, the Kindness Sheet signup, the kindness resources shelf)
-- `assets/kindness-sheet.html` — the Family Kindness Sheet, the free printable the signup delivers
-- `assets/portrait-marcus.png`, `assets/portrait-elena.png`, `assets/portrait-eli.png`, `assets/portrait-luna.png` — the family's canon portraits
+- **Website:** https://sinceretoons.pages.dev — serves capture-site v5.3, the fingerprinted bundle deployed to Cloudflare Pages on 2026-11-02 and verified live at the edge.
+- **Instagram:** @sinceretoons
+- **Threads:** @sinceretoons
+- **YouTube:** @sinceretoons (https://www.youtube.com/@sinceretoons)
+- Display name on social: **The Sincere Family**
 
-## What it does NOT hold
+All handles are spelled exactly as the studio's locked brand lexicon records them.
 
-Episode videos, render assets, the Season 1 compilation, and production files live elsewhere in the studio's workspace. This repo is site source only.
+## 3. What this repo contains
 
-## How the site deploys
+Every file in the tree, named — nothing unexplained:
 
-Deploys are manual and gated. A new version is built as its own folder beside the current one, bundled and fingerprinted (byte size + SHA-256), then deployed to Cloudflare Pages on Joshua's word and edge-verified — the live read-back is the verdict, not the upload. Pushing to this repository does not deploy anything; it keeps the source of the live build under version control.
+- `README.md` — this file.
+- `index.html` — the page itself: the family cast lineup, the Kindness Sheet signup, the "What's inside" card, and the kindness resources shelf.
+- `assets/kindness-sheet.html` — the Family Kindness Sheet: the free printable the signup promises and delivers (five kindness missions, a draw-your-family page, and a house-rule treaty).
+- `assets/portrait-marcus.png` — Marcus, the dad.
+- `assets/portrait-elena.png` — Elena, the mom.
+- `assets/portrait-eli.png` — Eli, age 10.
+- `assets/portrait-luna.png` — Luna, the baby of the family.
+
+## 4. What is NOT here, and where it lives
+
+- **Episode videos and the Season 1 compilation** — kept in the studio's local workspace storage, not in this repo (video assets are not site source).
+- **Render assets** — generation raws, act files, and finishing projects live in the same local workspace storage, beside the episodes they belong to.
+- **The signup form and its delivery automation** — the form embedded in the page, and the automation that emails the Kindness Sheet, live in the studio's Google account, not in this repo.
+- **Credentials** — held in the studio's secure vault. No keys, tokens, or passwords are stored in this repository, ever.
+
+## 5. How it runs
+
+The site is plain static HTML, CSS, and JavaScript — no framework, no build step. It is hosted on **Cloudflare Pages**.
+
+Deploys are manual and gated: a new version is built as its own folder beside the current one, bundled and fingerprinted (byte size + SHA-256), deployed on Joshua's word, and then edge-verified — the live read-back is the verdict, not the upload. This repository is the source of record for the live build; pushing here does not deploy anything.
