@@ -133,6 +133,8 @@ Known shape limits, stated plainly: the automation sends on every submission (no
 
 The site collects an email address (and optionally a first name), so it now says so plainly: `privacy.html` states what is collected, that Google processes the form and the delivery email, that Umami counts pages without cookies, that nothing is sold or shared, that deletion happens on request within 30 days, and that the site is written for parents, not children. It is linked twice from the landing page — beside the form and in the footer.
 
+**Privacy contact (interim):** the contact on `privacy.html` is `joshortiz56@gmail.com`, labelled as the Sinceretoons privacy contact. This is an interim personal inbox, owner-controlled, chosen because no dedicated domain inbox exists yet. When a dedicated domain address exists, it replaces this one: update the `mailto:` links in `privacy.html`, the `PRIVACY_CONTACT` value in `tests/test_site.py`, and this paragraph. No Sofrito domain address is used for privacy requests.
+
 The privacy text was written from the facts this repository and its README can actually support. **It has not been reviewed by a lawyer**, and the retention and deletion promises in it (30 days, on request) are commitments the studio must be able to keep operationally before it is treated as final.
 
 ## Build and deployment
@@ -165,15 +167,15 @@ Open items, named honestly (site-relevant only):
 - **Delivery upgrade package:** the proposed confirmation/download experience and the email-service decision behind it are open (see Fulfillment). The current email-only delivery stays the baseline until Joshua approves a change.
 - **JustServe's `?location=` parameter:** the finder builds `https://www.justserve.org/projects?location=<city>`, which assumes their search reads that parameter server-side. That has not been verified against a real browser. If it does not, the link should stop promising a location-prefilled search and copy the city to the clipboard instead. The label was softened in v5.4 to tell visitors to paste their town if the page does not carry it.
 - **A PDF of the sheet:** the printable is an HTML page, which is the weakest format to print from a phone. A pre-rendered `assets/kindness-sheet.pdf` would be more reliable as the emailed deliverable; it does not exist yet.
-- **Analytics you don't own:** the Umami script is served from `umami-jet-alpha.vercel.app`, a Vercel deployment the studio does not control. It is allow-listed in the CSP, but if that project is deleted or renamed the subdomain could be reclaimed. Self-hosting it on a domain the studio owns is the durable fix.
+- **Analytics you don't own:** the Umami script is served from `umami-jet-alpha.vercel.app`, a Vercel deployment the studio does not control. It is allow-listed in the CSP, but if that project is deleted or renamed the subdomain could be reclaimed. Self-hosting it on a domain the studio owns is the durable fix. **Status: deferred** to the cross-venture self-hosting fix; the CSP allow-list stands as built.
 
 ## Open decisions
 
 These are product and legal calls, not code defects. Each has been left as-is rather than guessed:
 
-1. **Is the sheet gated or a free download?** It is currently in between: the form is the intended path, but the URL is public and the repo is public. Gating means moving the file to a private bucket behind a signed link; ungating means linking it directly and treating the email as an optional mailing-list opt-in. v5.4 keeps the form as the path and stops advertising the file, which is the smallest honest fix.
-2. **How long is the mailing list kept, and who acts on an unsubscribe?** `privacy.html` promises reply-to-unsubscribe and deletion within 30 days. Someone has to own that inbox and that duty.
-3. **Is the LICENSE right?** It is currently all rights reserved with an explicit carve-out for printing and sharing the sheet on paper. If the studio wants the sheet to be freely redistributable digitally, that paragraph needs changing.
+1. **Is the sheet gated or a free download?** *Resolved (owner decision): keep the gate as built — the form stays the advertised path, the printable stays unlinked, and no signed-link build is planned.* It is currently in between: the form is the intended path, but the URL is public and the repo is public. Gating means moving the file to a private bucket behind a signed link; ungating means linking it directly and treating the email as an optional mailing-list opt-in. v5.4 keeps the form as the path and stops advertising the file, which is the smallest honest fix.
+2. **Who acts on unsubscribe and deletion requests?** *Resolved (owner decision):* the 30-day deletion and reply-to-unsubscribe promises in `privacy.html` stand. The privacy contact is `joshortiz56@gmail.com`, an interim inbox to be replaced by a dedicated domain address when one exists (see Privacy and data).
+3. **Is the LICENSE right?** *Resolved (owner decision): all-rights-reserved with the paper-sharing carve-out as written; no digital redistribution.* It is currently all rights reserved with an explicit carve-out for printing and sharing the sheet on paper. If the studio wants the sheet to be freely redistributable digitally, that paragraph needs changing.
 
 ## Security and operational notes
 

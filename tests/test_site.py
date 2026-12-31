@@ -26,7 +26,10 @@ PAGES = ["index.html", "privacy.html", "404.html", "assets/kindness-sheet.html"]
 # The locked brand spellings, as the studio's lexicon records them.
 BRAND_REQUIRED = ["Sinceretoons", "The Sincere Family"]
 BRAND_HANDLES = {"sinceretoons"}  # every @handle in prose must be one of these
-BRAND_EMAILS = {"hello@sofritostudio.com"}
+# Contact addresses the site may publish. The privacy contact is an interim
+# personal inbox, to be replaced by a dedicated domain address when one exists.
+BRAND_EMAILS = {"hello@sofritostudio.com", "joshortiz56@gmail.com"}
+PRIVACY_CONTACT = "joshortiz56@gmail.com"
 
 # Spellings that must never appear again (the capture form's own title shipped
 # with the channel name one letter short, and nothing caught it).
@@ -352,6 +355,14 @@ class TestBrandGate(unittest.TestCase):
             if email.endswith(".png") or email.endswith(".html"):
                 continue
             self.assertIn(email.lower(), BRAND_EMAILS, "unexpected contact address: " + email)
+
+    def test_privacy_note_uses_the_privacy_contact(self):
+        html = read("privacy.html")
+        mailtos = re.findall(r'mailto:([^"?]+)', html)
+        self.assertTrue(mailtos, "privacy.html needs a contact link")
+        self.assertEqual({PRIVACY_CONTACT}, set(mailtos),
+                         "privacy.html must use only the designated privacy contact")
+        self.assertNotIn("sofritostudio", html, "no Sofrito address on the privacy note")
 
     def test_family_members_are_named_consistently(self):
         text = self._visible_text("index.html")
