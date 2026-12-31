@@ -1,0 +1,51 @@
+/* Shared styles for the site's plain documents (privacy note, 404, error pages).
+   Same brand palette as the landing page, tuned for reading rather than selling. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: #10152b; }
+body {
+  font-family: Georgia, 'Times New Roman', serif;
+  color: #e8e2d2; line-height: 1.65;
+  background:
+    radial-gradient(ellipse 80% 300px at 50% -40px, rgba(242,165,65,.22), rgba(242,165,65,0) 70%),
+    linear-gradient(180deg, #182040 0%, #141a33 40%, #0a0e22 100%);
+  background-color: #10152b;
+  min-height: 100vh;
+}
+.wrap { max-width: 680px; margin: 0 auto; padding: 56px 22px 72px; }
+.brand {
+  text-align: center; letter-spacing: 3.5px; text-transform: uppercase;
+  font-size: 11.5px; color: #f2a541; margin-bottom: 22px;
+}
+h1 { font-size: 34px; line-height: 1.2; color: #fff8ea; margin-bottom: 10px; text-align: center; }
+.updated { text-align: center; font-size: 13.5px; color: #8f95b0; margin-bottom: 30px; }
+h2 {
+  font-size: 20px; color: #ffd98a; margin: 30px 0 10px;
+  padding-top: 18px; border-top: 1px solid rgba(242,165,65,.18);
+}
+h2:first-of-type { border-top: 0; padding-top: 0; }
+p { margin-bottom: 14px; color: #d9d4c7; }
+ul { margin: 0 0 16px 22px; }
+li { margin-bottom: 8px; color: #d9d4c7; }
+b, strong { color: #fff8ea; }
+a { color: #f2a541; text-decoration: none; border-bottom: 1px dotted rgba(242,165,65,.6); }
+a:hover { color: #ffd98a; border-bottom-color: #ffd98a; }
+:focus-visible { outline: 2px solid #ffd98a; outline-offset: 3px; border-radius: 3px; }
+.card {
+  background: linear-gradient(180deg, #263059, #1d2442 70%);
+  border: 1px solid #3a4576; border-top: 3px solid #f2a541; border-radius: 16px;
+  padding: 26px 26px 12px; margin-bottom: 26px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.45);
+}
+.plain { border-top: 1px solid rgba(242,165,65,.25); }
+footer { text-align: center; font-size: 13px; color: #767d99; margin-top: 40px; line-height: 1.7; }
+.backlink {
+  display: block; text-align: center; margin: 0 auto 26px; width: fit-content;
+  font-size: 15px; padding: 12px 22px; border-radius: 10px; border: 1px solid rgba(242,165,65,.5);
+  color: #ffd98a; text-decoration: none;
+}
+.backlink:hover { border-color: #ffd98a; }
+@media (max-width: 420px) {
+  .wrap { padding: 40px 16px 56px; }
+  h1 { font-size: 27px; }
+  .card { padding: 22px 18px 10px; }
+}

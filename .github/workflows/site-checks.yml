@@ -1,0 +1,66 @@
+name: Site checks
+
+# The gates that used to be run by hand — brand spellings, responsive markup,
+# live links, payload weight — run on every push instead. Manual gates leaked
+# before: the capture form's own title shipped with the channel name misspelled,
+# and the README's file inventory went stale within one commit.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Mondays 15:00 UTC — external links rot silently, so check them weekly even
+    # when nothing in the repo changed.
+    - cron: '0 15 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Tests, brand gate, HTML validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Site tests (assets, ids, structure, brand gate, payload budget)
+        run: python3 -m unittest discover -s tests -v
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: HTML validation
+        run: npx --yes html-validate@9.7.2 index.html privacy.html 404.html assets/kindness-sheet.html
+
+  links:
+    name: Link check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # On pushes and pull requests only local file references are checked, so a
+      # third-party outage cannot fail an unrelated commit. The weekly run checks
+      # everything, including the Google Form and the resources shelf.
+      - name: Link check (local references)
+        if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
+        uses: lycheeverse/lychee-action@v2
+        with:
+          fail: true
+          args: --offline --no-progress --verbose './*.html' './assets/*.html' './*.xml'
+
+      - name: Link check (external, including the Google Form)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        uses: lycheeverse/lychee-action@v2
+        with:
+          fail: true
+          args: >-
+            --no-progress --max-retries 2 --accept 200,204,206,429
+            --exclude 'instagram.com|threads.net|facebook.com|twitter.com|x.com'
+            './*.html' './assets/*.html' './*.xml'

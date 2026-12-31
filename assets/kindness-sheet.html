@@ -2,30 +2,76 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Sincere Family Kindness Sheet — Sinceretoons</title>
+<meta name="description" content="The Sincere family's free printable: five kindness missions from the Sinceretoons episodes, a drawing page, and a house-rule treaty for your family to sign.">
+<meta name="theme-color" content="#f2a541">
+<link rel="icon" href="../favicon.ico">
+<!-- Self-contained on purpose: this page is delivered by email link and may be
+     opened, saved, or printed away from the site, so it carries its own styles. -->
 <style>
-  @page { size: letter; margin: 0.6in; }
+  /* No fixed @page size: omit it so Letter printers get Letter and A4 printers
+     get A4, instead of forcing US Letter onto the rest of the world. */
+  @page { margin: 0.55in; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #eef0f6; }
   body { font-family: Georgia, 'Times New Roman', serif; color: #1d2440; background: #fff; }
-  .sheet { max-width: 7.3in; margin: 0 auto; padding: 0.2in 0.1in; }
+  .sheet { width: 100%; max-width: 7.4in; margin: 0 auto; padding: 0.22in 0.18in 0.1in; background: #fff; }
+
+  .printbar {
+    max-width: 7.4in; margin: 0 auto; padding: 14px 18px; display: flex; gap: 12px;
+    align-items: center; justify-content: space-between; flex-wrap: wrap;
+    border-bottom: 1px solid #d6dbeb;
+  }
+  .printbar p { font-size: 13.5px; color: #5c638a; line-height: 1.5; }
+  .printbar button {
+    font-family: inherit; font-size: 16px; cursor: pointer; border: 0; border-radius: 9px;
+    padding: 12px 22px; color: #231303; background: linear-gradient(180deg, #ffc46b, #f2a541);
+    box-shadow: 0 4px 12px rgba(0,0,0,.18);
+  }
+  .printbar button:hover { filter: brightness(1.05); }
+  .printbar button:focus-visible { outline: 3px solid #1d2440; outline-offset: 2px; }
+
   header { text-align: center; border-bottom: 3px solid #f2a541; padding-bottom: 12px; margin-bottom: 16px; }
   header .brand { font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: #b3771a; }
   header h1 { font-size: 30px; margin: 6px 0 4px; color: #232a4d; }
   header p { font-size: 14px; color: #4a5170; }
   h2 { font-size: 17px; color: #232a4d; margin: 18px 0 8px; }
-  .mission { display: flex; gap: 10px; align-items: flex-start; margin: 9px 0; font-size: 14.5px; line-height: 1.35; }
+  .mission { display: flex; gap: 10px; align-items: flex-start; margin: 9px 0; font-size: 14.5px; line-height: 1.35; break-inside: avoid; }
   .box { flex: 0 0 18px; width: 18px; height: 18px; border: 2.5px solid #232a4d; border-radius: 4px; margin-top: 1px; }
   .mission b { color: #232a4d; }
   .mission span { color: #4a5170; }
-  .draw { border: 2.5px dashed #b3771a; border-radius: 10px; height: 2.1in; margin-top: 8px; display: flex; align-items: flex-start; justify-content: center; }
+  .draw { border: 2.5px dashed #b3771a; border-radius: 10px; height: 2.1in; margin-top: 8px; display: flex; align-items: flex-start; justify-content: center; break-inside: avoid; }
   .draw p { color: #9aa0b8; font-size: 13px; margin-top: 10px; }
-  .rule { margin-top: 16px; font-size: 15px; }
+  .rule { margin-top: 16px; font-size: 15px; break-inside: avoid; }
   .rule .line { display: inline-block; border-bottom: 2px solid #232a4d; width: 68%; height: 18px; }
-  footer { margin-top: 22px; text-align: center; font-size: 12px; color: #8a90a8; border-top: 2px solid #f2a541; padding-top: 10px; }
-  @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  footer { margin-top: 22px; text-align: center; font-size: 12px; color: #6b7192; border-top: 2px solid #f2a541; padding-top: 10px; }
+  footer a { color: #8a5a12; }
+
+  @media (max-width: 560px) {
+    html { background: #fff; }
+    .sheet { padding: 0.16in 0.14in 0.1in; }
+    header h1 { font-size: 26px; }
+    .mission { font-size: 15px; }
+    .draw { height: 2.6in; }
+  }
+  @media print {
+    html { background: #fff; }
+    .printbar { display: none; }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    footer a { color: #6b7192; text-decoration: none; }
+  }
 </style>
+<script src="sheet.js" defer></script>
 </head>
 <body>
+
+<div class="printbar">
+  <p><b>The Family Kindness Sheet.</b> One page — print it and stick it on the fridge.<br>
+     No button? Press <kbd>Ctrl</kbd>+<kbd>P</kbd> (Windows) or <kbd>⌘</kbd>+<kbd>P</kbd> (Mac).</p>
+  <button type="button" id="printBtn">Print this sheet</button>
+</div>
+
 <div class="sheet">
   <header>
     <div class="brand">Sinceretoons · The Sincere Family</div>
@@ -45,7 +91,13 @@
 
   <div class="rule">Our house rule is: <span class="line"></span></div>
 
-  <footer>From Marcus, Elena, Eli &amp; Luna — new 3D family skits every day on Instagram &amp; YouTube: @sinceretoons · sinceretoons.pages.dev</footer>
+  <footer>
+    From Marcus, Elena, Eli &amp; Luna — new 3D family skits every day on
+    <a href="https://www.instagram.com/sinceretoons/" rel="noopener">Instagram</a> and
+    <a href="https://www.youtube.com/@sinceretoons" rel="noopener">YouTube</a>: @sinceretoons ·
+    <a href="https://sinceretoons.pages.dev/">sinceretoons.pages.dev</a>
+  </footer>
 </div>
+
 </body>
 </html>

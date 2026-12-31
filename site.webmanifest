@@ -1,0 +1,14 @@
+{
+  "name": "Sinceretoons — The Sincere Family",
+  "short_name": "Sinceretoons",
+  "description": "The Sincere family's free Family Kindness Sheet — five kindness missions, a drawing page, and a house-rule treaty.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#10152b",
+  "theme_color": "#141a33",
+  "icons": [
+    { "src": "/favicon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

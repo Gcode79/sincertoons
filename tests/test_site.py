@@ -1,0 +1,437 @@
+#!/usr/bin/env python3
+"""Tests for the Sinceretoons static site.
+
+Run from the repository root:
+
+    python3 -m unittest discover -s tests -v
+
+No dependencies, no build step, no network. Every check here encodes a rule the
+project has actually broken before, or a rule that would fail silently in a
+browser (a missing asset, a stale id, a duplicated form embed, a wrong brand
+spelling). These are the gates the studio previously ran by hand.
+"""
+
+import json
+import os
+import re
+import struct
+import unittest
+import xml.dom.minidom
+from html.parser import HTMLParser
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+PAGES = ["index.html", "privacy.html", "404.html", "assets/kindness-sheet.html"]
+
+# The locked brand spellings, as the studio's lexicon records them.
+BRAND_REQUIRED = ["Sinceretoons", "The Sincere Family"]
+BRAND_HANDLES = {"sinceretoons"}  # every @handle in prose must be one of these
+BRAND_EMAILS = {"hello@sofritostudio.com"}
+
+# Spellings that must never appear again (the capture form's own title shipped
+# with the channel name one letter short, and nothing caught it).
+BRAND_FORBIDDEN = [
+    r"\bSinceretoon\b",          # missing the trailing s
+    r"Sincere\s+Toons",          # split into two words
+    r"Sincere[\s-]+[Tt]oons",    # hyphenated or split
+    r"SincereToons",              # camel case
+    r"sincere\s+toons",          # lowercase, split
+]
+
+# Payload ceilings. The portraits were 1.09 MB of 560x560 PNG to fill 88-158px
+# circles; this keeps them from creeping back.
+MAX_PAGE_ASSET_BYTES = 120 * 1024
+MAX_SINGLE_IMAGE_BYTES = 30 * 1024
+MAX_OG_IMAGE_BYTES = 300 * 1024
+
+
+class Site(HTMLParser):
+    """Collects what the checks need from one HTML file."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.tags = []          # (name, dict(attrs))
+        self.ids = []
+        self.text_chunks = []
+        self.inline_script = []  # script elements with no src
+        self._skip_depth = 0     # depth inside style/script
+
+    def handle_starttag(self, name, attrs):
+        adict = dict(attrs)
+        self.tags.append((name, adict))
+        if adict.get("id"):
+            self.ids.append(adict["id"])
+        if name in ("style", "script"):
+            self._skip_depth += 1
+            if name == "script" and not adict.get("src"):
+                self.inline_script.append(adict)
+
+    def handle_endtag(self, name):
+        if name in ("style", "script") and self._skip_depth:
+            self._skip_depth -= 1
+
+    def handle_data(self, data):
+        if self._skip_depth == 0:
+            self.text_chunks.append(data)
+
+    # -- convenience views -------------------------------------------------
+    def by_tag(self, name):
+        return [a for (t, a) in self.tags if t == name]
+
+    def first(self, name):
+        found = self.by_tag(name)
+        return found[0] if found else None
+
+    @property
+    def text(self):
+        return " ".join(self.text_chunks)
+
+
+def read(path):
+    with open(os.path.join(ROOT, path), encoding="utf-8") as handle:
+        return handle.read()
+
+
+def parse(path):
+    parser = Site()
+    parser.feed(read(path))
+    return parser
+
+
+def png_size(path):
+    with open(os.path.join(ROOT, path), "rb") as handle:
+        head = handle.read(24)
+    if head[:8] != b"\x89PNG\r\n\x1a\n":
+        return None
+    return struct.unpack(">II", head[16:24])
+
+
+def is_local(ref):
+    return not re.match(r"^(?:[a-z]+:|//|#|mailto:)", (ref or "").strip(), re.I)
+
+
+class TestAssetsAndLinks(unittest.TestCase):
+    """A missing file is a blank space on a live page and nobody gets an error."""
+
+    def test_local_references_exist(self):
+        missing = []
+        for page in PAGES:
+            base = os.path.dirname(page)
+            doc = parse(page)
+            refs = []
+            for _name, attrs in doc.tags:
+                for attr in ("href", "src"):
+                    if attrs.get(attr):
+                        refs.append(attrs[attr])
+            for ref in refs:
+                if not is_local(ref):
+                    continue
+                target = ref.split("#")[0].split("?")[0]
+                if not target:
+                    continue
+                if target.startswith("/"):
+                    full = target.lstrip("/")
+                else:
+                    full = os.path.normpath(os.path.join(base, target))
+                if not os.path.exists(os.path.join(ROOT, full)):
+                    missing.append("%s -> %s" % (page, ref))
+        self.assertEqual([], missing, "referenced files that do not exist")
+
+    def test_srcset_files_exist(self):
+        missing = []
+        for page in PAGES:
+            base = os.path.dirname(page)
+            for attrs in parse(page).by_tag("img"):
+                for candidate in (attrs.get("srcset") or "").split(","):
+                    url = candidate.strip().split(" ")[0]
+                    if url.startswith("/"):
+                        url = url.lstrip("/")
+                    else:
+                        url = os.path.normpath(os.path.join(base, url))
+                    if not os.path.exists(os.path.join(ROOT, url)):
+                        missing.append("%s -> %s" % (page, candidate.strip()))
+        self.assertEqual([], missing)
+
+    def test_no_root_absolute_local_paths(self):
+        # Root-absolute paths break any deploy that is not served from /.
+        # 404.html is the documented exception: it is served at arbitrary depths,
+        # so its single link home must be absolute.
+        offenders = []
+        for page in PAGES:
+            for _name, attrs in parse(page).tags:
+                for attr in ("href", "src"):
+                    value = attrs.get(attr) or ""
+                    if not (value.startswith("/") and is_local(value)):
+                        continue
+                    if page == "404.html" and value == "/":
+                        continue
+                    offenders.append("%s %s=%s" % (page, attr, value))
+        self.assertEqual([], offenders, "use relative paths for local files")
+
+    def test_internal_page_links_resolve(self):
+        linked = set()
+        for page in PAGES:
+            base = os.path.dirname(page)
+            for attrs in parse(page).by_tag("a"):
+                href = (attrs.get("href") or "").split("#")[0]
+                if href and is_local(href):
+                    target = href.lstrip("/") if href.startswith("/") else os.path.normpath(os.path.join(base, href))
+                    if target.endswith(".html"):
+                        linked.add(target)
+        self.assertIn("index.html", linked, "some page should link home")
+        self.assertIn("privacy.html", linked, "the privacy note must be reachable")
+
+    def test_privacy_note_linked_from_landing_page(self):
+        self.assertIn("privacy.html", read("index.html"))
+
+    def test_external_links_are_https_and_safe(self):
+        offenders = []
+        for page in PAGES:
+            for attrs in parse(page).by_tag("a"):
+                href = attrs.get("href") or ""
+                if href.startswith("http://"):
+                    offenders.append("%s -> %s (insecure)" % (page, href))
+                if attrs.get("target") == "_blank":
+                    rel = (attrs.get("rel") or "").split()
+                    if "noopener" not in rel:
+                        offenders.append("%s -> %s (no noopener)" % (page, href))
+        self.assertEqual([], offenders)
+
+
+class TestDocumentStructure(unittest.TestCase):
+    def test_every_page_declares_viewport(self):
+        # The printable shipped without one: it opened from an email link on a
+        # phone and rendered at desktop width, unreadable.
+        for page in PAGES:
+            viewport = parse(page).first("meta")
+            values = [
+                a.get("content", "")
+                for (t, a) in parse(page).tags
+                if t == "meta" and a.get("name") == "viewport"
+            ]
+            self.assertTrue(values, "%s is missing the viewport meta" % page)
+            self.assertIn("width=device-width", values[0], page)
+
+    def test_no_duplicate_ids(self):
+        for page in PAGES:
+            ids = parse(page).ids
+            dupes = sorted({i for i in ids if ids.count(i) > 1})
+            self.assertEqual([], dupes, "%s has duplicate ids" % page)
+
+    def test_ids_used_by_javascript_exist(self):
+        script = "".join(read(p) for p in ["assets/site.js", "assets/sheet.js"])
+        wanted = set(re.findall(r"byId\('([^']+)'\)", script))
+        wanted |= set(re.findall(r"getElementById\('([^']+)'\)", script))
+        for page in ["index.html", "assets/kindness-sheet.html"]:
+            present = set(parse(page).ids)
+            usable = {i for i in wanted if i in present or i in {"printBtn"}}
+            self.assertTrue(usable or not wanted, page)
+        # Every id referenced from the landing page's script must exist there.
+        landing = set(parse("index.html").ids)
+        missing = {i for i in wanted if i not in landing and i != "printBtn"}
+        self.assertEqual(set(), missing, "site.js references ids that do not exist")
+
+    def test_single_form_embed(self):
+        # Two copies of the iframe doubled the payload and could double-deliver
+        # the sheet to one person.
+        embeds = [
+            a for a in parse("index.html").by_tag("iframe")
+            if "docs.google.com" in (a.get("src") or "")
+        ]
+        self.assertEqual(1, len(embeds), "the Google Form must be embedded exactly once")
+
+    def test_form_has_fallback_paths(self):
+        html = read("index.html")
+        self.assertIn("<noscript>", html, "a no-JS visitor needs a way to reach the form")
+        self.assertGreaterEqual(
+            len(re.findall(r'href="https://docs\.google\.com/forms/d/e/[^"]+/viewform"', html)),
+            1,
+            "the form URL needs a plain link, not only the iframe",
+        )
+        self.assertIn("mailto:hello@sofritostudio.com", html)
+
+    def test_images_have_alt_and_dimensions(self):
+        for page in PAGES:
+            for attrs in parse(page).by_tag("img"):
+                self.assertTrue(attrs.get("alt"), "%s: img without alt" % page)
+                self.assertTrue(attrs.get("width") and attrs.get("height"),
+                                "%s: img without width/height" % page)
+
+    def test_landmarks_and_skip_link(self):
+        landing = parse("index.html")
+        self.assertTrue(landing.by_tag("main"), "index.html needs a <main> landmark")
+        self.assertTrue(
+            [a for a in landing.by_tag("a") if (a.get("href") or "") == "#signup"],
+            "index.html needs a skip link to the signup section",
+        )
+
+    def test_shared_head_metadata(self):
+        landing = parse("index.html")
+        props = {a.get("property") or a.get("name"): a.get("content") for (t, a) in landing.tags if t == "meta"}
+        for key in ["og:title", "og:description", "og:image", "og:url", "twitter:card", "description"]:
+            self.assertTrue(props.get(key), "index.html is missing %s" % key)
+        canonical = [a for a in landing.by_tag("link") if a.get("rel") == "canonical"]
+        self.assertTrue(canonical, "index.html is missing a canonical link")
+
+    def test_open_graph_image(self):
+        self.assertEqual((1200, 630), png_size("og-image.png"))
+        self.assertLess(os.path.getsize(os.path.join(ROOT, "og-image.png")), MAX_OG_IMAGE_BYTES)
+
+    def test_manifest_is_valid_and_icons_exist(self):
+        manifest = json.loads(read("site.webmanifest"))
+        self.assertTrue(manifest["name"] and manifest["icons"])
+        sizes = {icon["sizes"] for icon in manifest["icons"]}
+        self.assertIn("192x192", sizes)
+        self.assertIn("512x512", sizes)
+        for icon in manifest["icons"]:
+            self.assertTrue(os.path.exists(os.path.join(ROOT, icon["src"].lstrip("/"))), icon["src"])
+
+    def test_sitemap_and_robots(self):
+        xml.dom.minidom.parseString(read("sitemap.xml"))
+        robots = read("robots.txt")
+        self.assertIn("Sitemap:", robots)
+        for loc in re.findall(r"<loc>([^<]+)</loc>", read("sitemap.xml")):
+            path = loc.replace("https://sinceretoons.pages.dev/", "") or "index.html"
+            self.assertTrue(os.path.exists(os.path.join(ROOT, path)), "sitemap lists a missing page: " + loc)
+
+
+class TestContentSecurity(unittest.TestCase):
+    """The page must run under the CSP declared in _headers."""
+
+    def test_no_inline_scripts(self):
+        for page in PAGES:
+            self.assertEqual([], parse(page).inline_script,
+                             "%s has an inline <script>; CSP forbids it" % page)
+
+    def test_no_inline_event_handlers(self):
+        pattern = re.compile(r"\son[a-z]+\s*=", re.I)
+        for page in PAGES:
+            self.assertIsNone(pattern.search(read(page)), "%s uses an inline event handler" % page)
+
+    def test_csp_allows_the_form_and_analytics(self):
+        headers = read("_headers")
+        self.assertIn("Content-Security-Policy", headers)
+        self.assertIn("frame-src https://docs.google.com", headers)
+        self.assertIn("umami-jet-alpha.vercel.app", headers)
+        self.assertIn("nosniff", headers)
+        self.assertIn("Referrer-Policy", headers)
+
+
+class TestBrandGate(unittest.TestCase):
+    """The brand spell gate, automated. It has failed by hand before."""
+
+    def _visible_text(self, page):
+        return parse(page).text
+
+    def test_forbidden_spellings(self):
+        offenders = []
+        for page in PAGES:
+            text = self._visible_text(page)
+            for pattern in BRAND_FORBIDDEN:
+                for match in re.finditer(pattern, text):
+                    offenders.append("%s: %r" % (page, match.group(0)))
+        self.assertEqual([], offenders)
+
+    def test_required_spellings_present(self):
+        text = self._visible_text("index.html")
+        for phrase in BRAND_REQUIRED:
+            self.assertIn(phrase, text, "brand spelling missing: " + phrase)
+
+    def test_social_handles_are_locked(self):
+        offenders = []
+        for page in PAGES:
+            text = self._visible_text(page)
+            for handle in re.findall(r"(?<![\w.])@([A-Za-z0-9._]+)", text):
+                if handle.lower() not in BRAND_HANDLES:
+                    offenders.append("%s: @%s" % (page, handle))
+        self.assertEqual([], offenders)
+
+    def test_contact_address_is_the_studio_one(self):
+        text = " ".join(self._visible_text(p) for p in PAGES)
+        for email in re.findall(r"[\w.+-]+@[\w.-]+\.[a-z]{2,}", text, re.I):
+            if email.endswith(".png") or email.endswith(".html"):
+                continue
+            self.assertIn(email.lower(), BRAND_EMAILS, "unexpected contact address: " + email)
+
+    def test_family_members_are_named_consistently(self):
+        text = self._visible_text("index.html")
+        for name in ["Marcus", "Elena", "Eli", "Luna"]:
+            self.assertIn(name, text)
+
+
+class TestPerformanceBudget(unittest.TestCase):
+    def test_ported_images_are_small(self):
+        for name in sorted(os.listdir(os.path.join(ROOT, "assets"))):
+            if not name.endswith((".webp", ".jpg", ".png")):
+                continue
+            size = os.path.getsize(os.path.join(ROOT, "assets", name))
+            self.assertLess(size, MAX_SINGLE_IMAGE_BYTES, "%s is %d bytes" % (name, size))
+
+    def test_landing_page_image_payload(self):
+        total = 0
+        for attrs in parse("index.html").by_tag("img"):
+            for ref in [attrs.get("src")] + [
+                c.strip().split(" ")[0] for c in (attrs.get("srcset") or "").split(",")
+            ]:
+                if ref and is_local(ref) and os.path.exists(os.path.join(ROOT, ref)):
+                    total += os.path.getsize(os.path.join(ROOT, ref))
+        self.assertLess(total, MAX_PAGE_ASSET_BYTES, "%d bytes of images" % total)
+
+    def test_masters_are_not_served(self):
+        for page in PAGES:
+            self.assertNotIn("masters/", read(page), "%s references a master asset" % page)
+
+
+class TestDocumentation(unittest.TestCase):
+    """The README calls its file list "the exact tree inventory". Hold it to that."""
+
+    SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv"}
+    SKIP_FILES = {".DS_Store", "Thumbs.db"}
+
+    def _files(self):
+        found = []
+        for dirpath, dirnames, filenames in os.walk(ROOT):
+            dirnames[:] = [d for d in dirnames if d not in self.SKIP_DIRS]
+            for name in filenames:
+                if name in self.SKIP_FILES or name.endswith(".pyc"):
+                    continue
+                rel = os.path.relpath(os.path.join(dirpath, name), ROOT)
+                found.append(rel.replace(os.sep, "/"))
+        return sorted(found)
+
+    def test_every_file_is_documented(self):
+        readme = read("README.md")
+        undocumented = [
+            path for path in self._files()
+            if path not in readme and os.path.basename(path) not in readme
+        ]
+        self.assertEqual([], undocumented, "files missing from the README inventory")
+
+    def test_changelog_mentions_current_build(self):
+        index = read("index.html")
+        build = re.search(r'<meta name="build" content="([^"]+)">', index)
+        self.assertIsNotNone(build, "index.html needs a build stamp to identify a deploy")
+        self.assertIn(build.group(1), read("CHANGELOG.md"), "the current version is not in the changelog")
+
+
+class TestPrintable(unittest.TestCase):
+    def test_printable_is_self_contained(self):
+        sheet = parse("assets/kindness-sheet.html")
+        # Inline styles are allowed on this one page only (see _headers); it is
+        # delivered by email link and may be saved or printed offline.
+        self.assertTrue([t for (t, _a) in sheet.tags if t == "style"], "the printable carries its own CSS")
+        self.assertTrue([a for a in sheet.by_tag("script") if a.get("src") == "sheet.js"])
+
+    def test_printable_has_a_print_affordance(self):
+        html = read("assets/kindness-sheet.html")
+        self.assertIn("printBtn", html)
+        self.assertIn("@media print", html)
+
+    def test_printable_links_home(self):
+        hrefs = [a.get("href") or "" for a in parse("assets/kindness-sheet.html").by_tag("a")]
+        self.assertTrue(any("sinceretoons.pages.dev" in h for h in hrefs), "printable should link back")
+        self.assertFalse(any(h.startswith("/") for h in hrefs), "printable must work when saved anywhere")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

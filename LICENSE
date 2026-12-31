@@ -1,0 +1,28 @@
+Copyright © 2026 Sinceretoons · Sofrito Studio. All rights reserved.
+
+This repository is published so the live site's behaviour can be read, checked,
+and verified. Publishing it does not grant a licence to reuse, redistribute, or
+build derivative works from it. If you want to use something here, ask first:
+hello@sofritostudio.com
+
+What that means in practice:
+
+1. Code — the HTML, CSS, JavaScript, headers and test configuration are shown
+   for review and verification purposes only. No reuse licence is granted.
+
+2. Brand assets — the names "Sinceretoons" and "The Sincere Family", the names
+   and likenesses of Marcus, Elena, Eli and Luna, the portraits, the icons, the
+   share image and the brand palette may not be copied, reused, or used to imply
+   endorsement, affiliation, or sponsorship.
+
+3. The Family Kindness Sheet — the printable itself (assets/kindness-sheet.html)
+   is meant to be printed and passed along. Families, classrooms, libraries and
+   clinics may print it and share paper copies freely, as long as it is not
+   modified, not sold, and not presented as their own work. That permission
+   covers the sheet, not the characters or the brand.
+
+4. The third-party links on the site are not covered by this notice, and the
+   sites they point to have their own terms.
+
+No warranty of any kind is given. Use of this repository for anything other than
+reading it is at your own risk.

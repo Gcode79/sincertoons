@@ -1,0 +1,15 @@
+{
+  "name": "sinceretoons-site",
+  "version": "5.4.0",
+  "private": true,
+  "description": "The Sinceretoons website — a static page with no build step. This package.json exists only for the validation and test tooling; the site itself ships raw HTML, CSS and JS.",
+  "scripts": {
+    "serve": "python3 -m http.server 8000",
+    "test": "python3 -m unittest discover -s tests -v",
+    "validate": "html-validate index.html privacy.html 404.html assets/kindness-sheet.html",
+    "check": "npm run test && npm run validate"
+  },
+  "devDependencies": {
+    "html-validate": "9.7.2"
+  }
+}

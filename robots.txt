@@ -1,0 +1,6 @@
+# Sinceretoons — one page and its privacy note.
+User-agent: *
+Allow: /
+Disallow: /assets/kindness-sheet.html
+
+Sitemap: https://sinceretoons.pages.dev/sitemap.xml
