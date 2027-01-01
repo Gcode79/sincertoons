@@ -224,17 +224,15 @@ class TestDocumentStructure(unittest.TestCase):
             self.assertEqual([], dupes, "%s has duplicate ids" % page)
 
     def test_ids_used_by_javascript_exist(self):
-        script = "".join(read(p) for p in ["assets/site.js", "assets/sheet.js"])
-        wanted = set(re.findall(r"byId\('([^']+)'\)", script))
-        wanted |= set(re.findall(r"getElementById\('([^']+)'\)", script))
-        for page in ["index.html", "assets/kindness-sheet.html"]:
-            present = set(parse(page).ids)
-            usable = {i for i in wanted if i in present or i in {"printBtn"}}
-            self.assertTrue(usable or not wanted, page)
-        # Every id referenced from the landing page's script must exist there.
-        landing = set(parse("index.html").ids)
-        missing = {i for i in wanted if i not in landing and i != "printBtn"}
-        self.assertEqual(set(), missing, "site.js references ids that do not exist")
+        # Each script must only reach for ids that exist on the page that loads it.
+        pairs = [("assets/site.js", "index.html"), ("assets/sheet.js", "assets/kindness-sheet.html")]
+        for script_path, page in pairs:
+            script = read(script_path)
+            wanted = set(re.findall(r"byId\('([^']+)'\)", script))
+            wanted |= set(re.findall(r"getElementById\('([^']+)'\)", script))
+            self.assertTrue(wanted, "%s reaches for no ids; the check would be vacuous" % script_path)
+            missing = sorted(wanted - set(parse(page).ids))
+            self.assertEqual([], missing, "%s uses ids missing from %s" % (script_path, page))
 
     def test_single_form_embed(self):
         # Two copies of the iframe doubled the payload and could double-deliver
