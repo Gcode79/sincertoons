@@ -1,6 +1,10 @@
 # Sinceretoons — one page and its privacy note.
+#
+# The Kindness Sheet is NOT listed under Disallow: a crawler that is blocked from
+# a page never sees its X-Robots-Tag: noindex header, so blocking it would keep
+# the noindex from ever taking effect. The sheet is kept out of search by the
+# header (see _headers) and left out of sitemap.xml.
 User-agent: *
 Allow: /
-Disallow: /assets/kindness-sheet.html
 
 Sitemap: https://sinceretoons.pages.dev/sitemap.xml

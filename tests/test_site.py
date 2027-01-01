@@ -300,6 +300,59 @@ class TestDocumentStructure(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(ROOT, path)), "sitemap lists a missing page: " + loc)
 
 
+def parse_headers_file():
+    """Return an ordered list of (path, {header: value}) blocks from _headers."""
+    blocks = []
+    for raw in read("_headers").splitlines():
+        line = raw.rstrip()
+        if not line or line.lstrip().startswith("#"):
+            continue
+        if not line.startswith((" ", "\t")):
+            blocks.append((line.strip(), {}))
+        else:
+            name, _sep, value = line.strip().partition(":")
+            blocks[-1][1].setdefault(name.strip(), []).append(value.strip())
+    return blocks
+
+
+class TestHeadersAndCrawl(unittest.TestCase):
+    def test_no_header_is_set_twice_on_one_path(self):
+        for path, headers in parse_headers_file():
+            for name, values in headers.items():
+                self.assertEqual(1, len(values), "%s sets %s %d times" % (path, name, len(values)))
+
+    def test_site_wide_headers_are_not_repeated_on_specific_paths(self):
+        # Cloudflare combines values from every matching rule, so a header set on
+        # /* and again on a narrower path produces a conflicting pair.
+        blocks = dict(parse_headers_file())
+        site_wide = blocks["/*"]
+        for path, headers in blocks.items():
+            if path == "/*":
+                continue
+            clash = set(headers) & set(site_wide)
+            self.assertEqual(set(), clash, "%s repeats site-wide headers %s" % (path, sorted(clash)))
+
+    def test_hsts_is_not_preloaded_or_applied_to_subdomains(self):
+        hsts = dict(parse_headers_file())["/*"].get("Strict-Transport-Security", [""])[0]
+        self.assertIn("max-age=", hsts)
+        self.assertNotIn("preload", hsts)
+        self.assertNotIn("includeSubDomains", hsts)
+
+    def test_noindexed_page_is_not_blocked_in_robots(self):
+        # A crawler blocked by robots.txt never sees X-Robots-Tag, so the two must agree.
+        noindexed = [p for p, h in parse_headers_file() if "noindex" in h.get("X-Robots-Tag", [""])[0]]
+        self.assertTrue(noindexed, "expected at least one noindex path (the printable)")
+        robots = read("robots.txt")
+        for path in noindexed:
+            self.assertNotIn("Disallow: " + path, robots, "robots.txt blocks %s, hiding its noindex" % path)
+
+    def test_manifest_uses_relative_paths(self):
+        manifest = json.loads(read("site.webmanifest"))
+        self.assertFalse(manifest["start_url"].startswith("/"))
+        for icon in manifest["icons"]:
+            self.assertFalse(icon["src"].startswith("/"), icon["src"])
+
+
 class TestContentSecurity(unittest.TestCase):
     """The page must run under the CSP declared in _headers."""
 
