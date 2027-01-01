@@ -429,6 +429,53 @@ class TestBrandGate(unittest.TestCase):
             self.assertIn(name, text)
 
 
+def webp_size(path):
+    """Read width and height from a WebP file's RIFF header (no dependencies)."""
+    with open(os.path.join(ROOT, path), "rb") as handle:
+        data = handle.read(30)
+    assert data[:4] == b"RIFF" and data[8:12] == b"WEBP", path + " is not WebP"
+    chunk = data[12:16]
+    if chunk == b"VP8X":
+        w = int.from_bytes(data[24:27], "little") + 1
+        h = int.from_bytes(data[27:30], "little") + 1
+        return w, h
+    if chunk == b"VP8L":
+        bits = int.from_bytes(data[21:25], "little")
+        return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+    if chunk == b"VP8 ":
+        return (int.from_bytes(data[26:28], "little") & 0x3FFF,
+                int.from_bytes(data[28:30], "little") & 0x3FFF)
+    raise AssertionError(path + ": unknown WebP chunk " + chunk.decode("latin1"))
+
+
+class TestImageContract(unittest.TestCase):
+    def test_no_unused_jpeg_fallbacks_ship(self):
+        jpgs = [n for n in os.listdir(os.path.join(ROOT, "assets")) if n.endswith((".jpg", ".jpeg"))]
+        self.assertEqual([], jpgs, "JPEG files nothing fetches: srcset supersedes src")
+
+    def test_img_src_is_never_a_jpeg(self):
+        for page in PAGES:
+            for attrs in parse(page).by_tag("img"):
+                self.assertFalse((attrs.get("src") or "").lower().endswith((".jpg", ".jpeg")), page)
+
+    def test_srcset_widths_match_the_real_files(self):
+        for page in PAGES:
+            for attrs in parse(page).by_tag("img"):
+                for candidate in (attrs.get("srcset") or "").split(","):
+                    url, descriptor = candidate.strip().split(" ")
+                    declared = int(descriptor.rstrip("w"))
+                    w, h = webp_size(os.path.normpath(os.path.join(os.path.dirname(page), url)))
+                    self.assertEqual((declared, declared), (w, h), "%s: %s" % (page, url))
+
+    def test_build_script_rebuilds_every_served_portrait(self):
+        script = read("scripts/build-images.sh")
+        self.assertIn("assets/masters/", script)
+        for name in ["marcus", "elena", "eli", "luna"]:
+            self.assertIn(name, script)
+            for width in ("176", "320"):
+                self.assertTrue(os.path.exists(os.path.join(ROOT, "assets", "portrait-%s-%s.webp" % (name, width))))
+
+
 class TestPerformanceBudget(unittest.TestCase):
     def test_ported_images_are_small(self):
         for name in sorted(os.listdir(os.path.join(ROOT, "assets"))):

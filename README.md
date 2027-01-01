@@ -57,8 +57,9 @@ Every file in the repository, and what it is for:
 - `assets/doc.css` — shared styles for the plain documents (`privacy.html`, `404.html`).
 - `assets/kindness-sheet.html` — the Family Kindness Sheet printable (the offer's deliverable). Self-contained on purpose: it is opened from an email link and may be printed or saved away from the site.
 - `assets/sheet.js` — the printable's print button.
-- `assets/portrait-marcus-176.webp`, `assets/portrait-marcus-320.webp`, `assets/portrait-marcus-320.jpg`, `assets/portrait-elena-176.webp`, `assets/portrait-elena-320.webp`, `assets/portrait-elena-320.jpg`, `assets/portrait-eli-176.webp`, `assets/portrait-eli-320.webp`, `assets/portrait-eli-320.jpg`, `assets/portrait-luna-176.webp`, `assets/portrait-luna-320.webp`, `assets/portrait-luna-320.jpg` — the served portraits, at the two widths the layout actually uses.
-- `assets/masters/portrait-marcus.png`, `assets/masters/portrait-elena.png`, `assets/masters/portrait-eli.png`, `assets/masters/portrait-luna.png` — the 560×560 source renders. Kept so the derivatives can be rebuilt; **never served** (the test suite fails if any page references them).
+- `assets/portrait-marcus-176.webp`, `assets/portrait-marcus-320.webp`, `assets/portrait-elena-176.webp`, `assets/portrait-elena-320.webp`, `assets/portrait-eli-176.webp`, `assets/portrait-eli-320.webp`, `assets/portrait-luna-176.webp`, `assets/portrait-luna-320.webp` — the served portraits, at the two widths the layout uses. WebP only: every browser that supports `srcset` ignores `src`, so no JPEG fallback is served.
+- `assets/masters/portrait-marcus.png`, `assets/masters/portrait-elena.png`, `assets/masters/portrait-eli.png`, `assets/masters/portrait-luna.png` — the 560×560 source renders. **Never served**: `scripts/stage-deploy.sh` excludes them and the test suite fails if any page references them.
+- `scripts/build-images.sh` — rebuilds the served portrait WebPs from the masters (ImageMagick `convert`). Re-running it reproduces the served files byte for byte.
 
 ### Why the CSS and JS are separate files
 
