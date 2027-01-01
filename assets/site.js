@@ -67,8 +67,9 @@
   var results = byId('fresults');
   var justserve = byId('aim-justserve');
   var justserveName = byId('aim-justserve-name');
+  var status = byId('fstatus'); // persistent live region: always in the DOM, so its text is announced
 
-  if (locForm && locInput && hint && results && justserve && justserveName) {
+  if (locForm && locInput && hint && results && justserve && justserveName && status) {
     locForm.addEventListener('submit', function (event) {
       event.preventDefault();
       // Normalise: strip control characters, cap the length, collapse whitespace.
@@ -76,6 +77,7 @@
 
       if (!loc) {
         hint.classList.add('show');
+        status.textContent = 'Type a city or ZIP first, then tap Find.';
         locInput.focus();
         return;
       }
@@ -85,6 +87,7 @@
       // textContent, never innerHTML: the visitor's text never becomes markup.
       justserveName.textContent = 'Volunteer projects — JustServe search for “' + loc + '”';
       results.classList.add('show');
+      status.textContent = 'Search links are ready for ' + loc + '. Three options are listed below the box.';
       track('neighbourhood-search', {});
 
       if (!reduceMotion && typeof results.scrollIntoView === 'function') {

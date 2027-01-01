@@ -399,6 +399,81 @@ class TestPerformanceBudget(unittest.TestCase):
             self.assertNotIn("masters/", read(page), "%s references a master asset" % page)
 
 
+def _lum(hexc):
+    channels = [int(hexc[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def contrast(fg, bg):
+    hi, lo = sorted([_lum(fg), _lum(bg)], reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def css_colour(path, selector):
+    """Return the colour declared on the first rule whose selector is exactly `selector`."""
+    text = read(path)
+    match = re.search(r"(?<![\w.#-])" + re.escape(selector) + r"\s*\{([^}]*)\}", text)
+    assert match, "%s: no rule for %s" % (path, selector)
+    colour = re.search(r"(?<![-\w])color:\s*#([0-9a-fA-F]{6})", match.group(1))
+    assert colour, "%s: %s declares no colour" % (path, selector)
+    return colour.group(1)
+
+
+SITE_BG = "141a33"   # body's mid gradient stop, the ground all landing-page text sits on
+WHITE = "ffffff"     # the printable's ground
+
+
+class TestAccessibility(unittest.TestCase):
+    """WCAG 2.1 AA: body text at least 4.5:1. Colours are read from the stylesheets themselves."""
+
+    def test_landing_page_text_meets_aa(self):
+        checks = [
+            ("assets/site.css", ".formfallback", SITE_BG),
+            ("assets/site.css", ".formfallback a", SITE_BG),
+            ("assets/site.css", "footer", SITE_BG),
+            ("assets/doc.css", "footer", SITE_BG),
+        ]
+        failures = []
+        for path, selector, bg in checks:
+            ratio = contrast(css_colour(path, selector), bg)
+            if ratio < 4.5:
+                failures.append("%s %s: %.2f:1" % (path, selector, ratio))
+        self.assertEqual([], failures)
+
+    def test_printable_text_meets_aa(self):
+        sheet = "assets/kindness-sheet.html"
+        checks = [".draw p", "header .brand", "footer", "header p", ".mission span"]
+        failures = []
+        for selector in checks:
+            ratio = contrast(css_colour(sheet, selector), WHITE)
+            if ratio < 4.5:
+                failures.append("%s: %.2f:1" % (selector, ratio))
+        self.assertEqual([], failures)
+
+    def test_finder_status_is_a_live_region_that_is_always_rendered(self):
+        doc = parse("index.html")
+        status = [a for (t, a) in doc.tags if a.get("id") == "fstatus"]
+        self.assertTrue(status, "index.html needs a persistent #fstatus live region")
+        self.assertEqual("status", status[0].get("role"))
+        self.assertIn("sr-only", status[0].get("class", ""), "the live region is visually hidden, not display:none")
+        self.assertIn("fstatus", read("assets/site.js"), "site.js must write to the live region")
+
+    def test_no_live_region_is_hidden_by_default(self):
+        # A role=status element that starts display:none is not reliably announced.
+        for (t, a) in parse("index.html").tags:
+            if a.get("role") == "status":
+                cls = a.get("class", "").split()
+                self.assertNotIn("fhint", cls, "live regions must not be display:none by default")
+                self.assertNotIn("fresults", cls, "live regions must not be display:none by default")
+
+    def test_skip_link_target_is_focusable(self):
+        doc = parse("index.html")
+        targets = [a for (t, a) in doc.tags if a.get("id") == "signup"]
+        self.assertTrue(targets)
+        self.assertEqual("-1", targets[0].get("tabindex"), "the skip-link target must accept focus")
+
+
 class TestDocumentation(unittest.TestCase):
     """The README calls its file list "the exact tree inventory". Hold it to that."""
 

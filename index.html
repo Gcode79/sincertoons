@@ -107,7 +107,7 @@
     </ul>
   </div>
 
-  <section class="formhead" id="signup" data-rv aria-labelledby="signup-title">
+  <section class="formhead" id="signup" tabindex="-1" data-rv aria-labelledby="signup-title">
     <h2 class="fh-title" id="signup-title">We'll send it ourselves</h2>
     <p class="fh-line">We're Marcus and Elena. Put your email in below and we'll send the Kindness Sheet straight to your inbox — from our family to yours.</p>
   </section>
@@ -151,9 +151,10 @@
         <input id="locinput" type="text" inputmode="search" autocomplete="postal-code" placeholder="City or ZIP — e.g. Honolulu or 96814" aria-label="Your city or ZIP">
         <button type="submit">Find</button>
       </form>
-      <p class="fhint" id="fhint" role="status">Type a city or ZIP first — then tap Find.</p>
+      <p class="fhint" id="fhint">Type a city or ZIP first — then tap Find.</p>
+      <p class="sr-only" id="fstatus" role="status" aria-live="polite"></p>
       <p class="privacy">Your location never comes to us. We don't store it, and it is never added to the form above. It only rides along in the link you tap, straight to the official search.</p>
-      <div class="fresults" id="fresults" role="status">
+      <div class="fresults" id="fresults">
         <a id="aim-justserve" href="https://www.justserve.org/projects" target="_blank" rel="noopener">
           <span class="fname" id="aim-justserve-name">Volunteer projects near you — JustServe</span>
           <span class="fline">Live local service projects, posted and kept current by the organizations themselves. Family-friendly ones included. If the page opens without your town, paste it into their search box.</span>

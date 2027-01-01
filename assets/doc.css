@@ -37,7 +37,7 @@ a:hover { color: #ffd98a; border-bottom-color: #ffd98a; }
   box-shadow: 0 18px 40px rgba(0,0,0,.45);
 }
 .plain { border-top: 1px solid rgba(242,165,65,.25); }
-footer { text-align: center; font-size: 13px; color: #767d99; margin-top: 40px; line-height: 1.7; }
+footer { text-align: center; font-size: 13px; color: #8f95b0; margin-top: 40px; line-height: 1.7; }
 .backlink {
   display: block; text-align: center; margin: 0 auto 26px; width: fit-content;
   font-size: 15px; padding: 12px 22px; border-radius: 10px; border: 1px solid rgba(242,165,65,.5);
