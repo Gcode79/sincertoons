@@ -375,6 +375,57 @@ class TestContentSecurity(unittest.TestCase):
         self.assertIn("Referrer-Policy", headers)
 
 
+class TestCspHardening(unittest.TestCase):
+    def _csp(self):
+        return dict(parse_headers_file())["/*"]["Content-Security-Policy"][0]
+
+    def test_no_unsafe_inline_anywhere_in_the_policy(self):
+        self.assertNotIn("unsafe-inline", self._csp())
+        self.assertNotIn("unsafe-eval", self._csp())
+
+    def test_printable_style_block_is_pinned_by_hash(self):
+        import base64, hashlib
+        content = re.search(r"<style>(.*?)</style>", read("assets/kindness-sheet.html"), re.S).group(1)
+        digest = base64.b64encode(hashlib.sha256(content.encode("utf-8")).digest()).decode()
+        self.assertIn("'sha256-%s'" % digest, self._csp(),
+                      "the printable's <style> changed: update the style-src hash in _headers")
+
+    def test_no_inline_style_attributes(self):
+        for page in PAGES:
+            self.assertIsNone(re.search(r'\sstyle="', read(page)), "%s uses a style attribute" % page)
+
+
+class TestHygiene(unittest.TestCase):
+    def test_no_email_address_inside_any_url(self):
+        offenders = []
+        for page in PAGES:
+            for url in re.findall(r'https?://[^\s"\')]+', read(page)):
+                if re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}", url, re.I):
+                    offenders.append("%s: %s" % (page, url))
+        self.assertEqual([], offenders, "email addresses must not appear in public URLs")
+
+    def test_no_email_carrying_query_parameters(self):
+        for page in PAGES:
+            self.assertIsNone(re.search(r"[?&](email|e-?mail|address)=", read(page), re.I), page)
+
+    def test_no_javascript_urls(self):
+        for page in PAGES:
+            self.assertNotIn("javascript:", read(page).lower(), page)
+
+    def test_no_invisible_or_control_characters(self):
+        import unicodedata
+        bad = re.compile("[\u200b-\u200d\u2060\ufeff\u00ad\ufffd\u202a-\u202e\u2066-\u2069]")
+        offenders = []
+        for path in PAGES + ["assets/site.css", "assets/site.js", "assets/sheet.js", "assets/doc.css",
+                             "_headers", "robots.txt", "sitemap.xml", "site.webmanifest"]:
+            text = read(path)
+            if bad.search(text):
+                offenders.append(path + " (invisible character)")
+            if any(unicodedata.category(c) == "Cc" and c not in "\n\r\t" for c in text):
+                offenders.append(path + " (control character)")
+        self.assertEqual([], offenders)
+
+
 class TestBrandGate(unittest.TestCase):
     """The brand spell gate, automated. It has failed by hand before."""
 
