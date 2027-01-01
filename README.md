@@ -48,6 +48,7 @@ Every file in the repository, and what it is for:
 - `favicon.ico`, `favicon-32.png`, `favicon-192.png`, `apple-touch-icon.png`, `icon-512.png` — the Eli-face medallion on brand navy with the amber ring.
 - `og-image.png` — the 1200×630 share card used by Open Graph and Twitter.
 - `package.json`, `.htmlvalidate.json`, `.editorconfig` — tooling only (validation and test commands). The site has no dependencies and no build.
+- `scripts/stage-deploy.sh` — builds `dist-site/`, the only folder that is deployed. It excludes `assets/masters/`, tests, CI and tooling.
 - `.gitignore` — ignores `node_modules/` and Python caches.
 - `.github/workflows/site-checks.yml` — CI: tests, brand spell gate, HTML validation, link checking.
 - `tests/test_site.py` — the site's test suite. Dependency-free, runs with `python3`.
@@ -124,7 +125,7 @@ The delivery path, as it works today (email-only; this is the baseline experienc
 
 1. The page embeds a **Google Form** ("Free Family Kindness Sheet" capture form; owner: the studio's Google account). It is embedded exactly once.
 2. A bound **Apps Script** project ("Kindness Sheet Delivery") fires on every form submission.
-3. It sends the delivery email via GmailApp: **From Sinceretoons <hello@sofritostudio.com>**, subject "Your Family Kindness Sheet is here", body in Marcus and Elena's voice with the sheet's link and the family's sign-off.
+3. It sends the delivery email via GmailApp: **From Sinceretoons <hello@sofritostudio.com>**, subject "Your Family Kindness Sheet is here", body in Marcus and Elena's voice with the sheet's link and the family's sign-off. *Note: that **From** address is a sender description of the live Apps Script, not a contact address; nothing on the served site directs anyone to it. It is flagged for replacement when a dedicated domain inbox exists (the Gmail sender alias moves with it).*
 4. **Proven once:** on 2026-11-01 a fresh submission produced the delivery email in the requester's inbox about one minute later, with no human touch.
 
 Known shape limits, stated plainly: the automation sends on every submission (no duplicate-request handling yet, and no unsubscribe handling), and there is no automated bounce detection. A proposed site-mods package (confirmation page with immediate download, a short email copy, duplicate and failure handling, and an inbox-receipt test before the email leg may be called operational) is prepared and **awaits Joshua's approval** — none of it is live.
@@ -140,14 +141,15 @@ The privacy text was written from the facts this repository and its README can a
 ## Build and deployment
 
 - **Host:** Cloudflare Pages. **Route:** manual and gated — there is no CI deploy from this repo.
-- **What Pages needs:** the repository root, as-is. `_headers`, `404.html`, `robots.txt` and `sitemap.xml` are all read from the deploy output; there is nothing to compile.
+- **What Pages needs:** the staged folder `dist-site/`, which is the repository minus `assets/masters/`, `tests/`, `.github/`, `.git`, `node_modules` and the tooling files. `_headers`, `404.html`, `robots.txt` and `sitemap.xml` are all read from the deploy output; there is nothing to compile.
 - **Two ways it happens, both honest:**
-  1. **Direct upload from this folder:**
+  1. **Direct upload from the staged folder:**
      ```
-     npx wrangler pages deploy . --project-name <pages-project>
+     scripts/stage-deploy.sh                       # builds dist-site/, masters excluded
+     npx wrangler pages deploy dist-site --project-name <pages-project>
      ```
-     (add `--branch main` for a production deploy; omit it for a preview URL).
-  2. **Dashboard upload** — drag the repository root into the Pages project, after confirming `assets/masters/` is excluded if the uploader offers a filter. Masters are inert either way; they are simply not needed.
+     (add `--branch main` for a production deploy; omit it for a preview URL). Never run `wrangler pages deploy .` against the repository root: that would publish `assets/masters/` and the tests.
+  2. **Dashboard upload** — upload the staged folder `dist-site/` (see below), never the repository root.
 - **A new version is also cut as its own version folder** (`capture-site-v5.4`) in the studio workspace, bundled and fingerprinted (byte size + SHA-256), deployed on Joshua's word, and then **edge-verified** — the live read-back is the verdict, not the upload.
 - **Edge verification checklist** (do these against the live URL, not a local preview):
   - `<meta name="build">` reads `v5.4`.

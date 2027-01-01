@@ -28,8 +28,10 @@ BRAND_REQUIRED = ["Sinceretoons", "The Sincere Family"]
 BRAND_HANDLES = {"sinceretoons"}  # every @handle in prose must be one of these
 # Contact addresses the site may publish. The privacy contact is an interim
 # personal inbox, to be replaced by a dedicated domain address when one exists.
-BRAND_EMAILS = {"hello@sofritostudio.com", "joshortiz56@gmail.com"}
+BRAND_EMAILS = {"joshortiz56@gmail.com"}
 PRIVACY_CONTACT = "joshortiz56@gmail.com"
+# Site-wide rule (owner decision): no Sofrito domain address on any served page.
+FORBIDDEN_CONTACT_DOMAIN = "sofritostudio"
 
 # Spellings that must never appear again (the capture form's own title shipped
 # with the channel name one letter short, and nothing caught it).
@@ -251,7 +253,7 @@ class TestDocumentStructure(unittest.TestCase):
             1,
             "the form URL needs a plain link, not only the iframe",
         )
-        self.assertIn("mailto:hello@sofritostudio.com", html)
+        self.assertIn("mailto:joshortiz56@gmail.com", html)
 
     def test_images_have_alt_and_dimensions(self):
         for page in PAGES:
@@ -362,7 +364,11 @@ class TestBrandGate(unittest.TestCase):
         self.assertTrue(mailtos, "privacy.html needs a contact link")
         self.assertEqual({PRIVACY_CONTACT}, set(mailtos),
                          "privacy.html must use only the designated privacy contact")
-        self.assertNotIn("sofritostudio", html, "no Sofrito address on the privacy note")
+        self.assertNotIn(FORBIDDEN_CONTACT_DOMAIN, html, "no Sofrito address on the privacy note")
+
+    def test_no_sofrito_address_on_any_served_page(self):
+        offenders = [p for p in PAGES if FORBIDDEN_CONTACT_DOMAIN in read(p).lower()]
+        self.assertEqual([], offenders, "Sofrito address found on a served page")
 
     def test_family_members_are_named_consistently(self):
         text = self._visible_text("index.html")
@@ -423,6 +429,40 @@ class TestDocumentation(unittest.TestCase):
         build = re.search(r'<meta name="build" content="([^"]+)">', index)
         self.assertIsNotNone(build, "index.html needs a build stamp to identify a deploy")
         self.assertIn(build.group(1), read("CHANGELOG.md"), "the current version is not in the changelog")
+
+
+class TestDeployBundle(unittest.TestCase):
+    """The deployable folder is staged by script; masters and source must never reach it."""
+
+    def setUp(self):
+        import subprocess, shutil
+        self.stage = os.path.join(ROOT, "dist-site")
+        self.script = os.path.join(ROOT, "scripts", "stage-deploy.sh")
+        self.assertTrue(os.path.exists(self.script), "scripts/stage-deploy.sh is missing")
+        subprocess.run(["bash", self.script], cwd=ROOT, check=True, capture_output=True)
+
+    def test_masters_and_source_are_excluded(self):
+        for forbidden in ["assets/masters", "tests", ".git", ".github", "scripts", "package.json"]:
+            self.assertFalse(os.path.exists(os.path.join(self.stage, forbidden)),
+                             "%s leaked into the deploy bundle" % forbidden)
+
+    def test_served_pages_are_in_the_bundle(self):
+        for page in PAGES + ["_headers", "robots.txt", "sitemap.xml", "site.webmanifest", "og-image.png"]:
+            self.assertTrue(os.path.exists(os.path.join(self.stage, page)), page)
+
+    def test_no_sofrito_address_in_the_bundle(self):
+        hits = []
+        for dirpath, _dirs, files in os.walk(self.stage):
+            for name in files:
+                if name.endswith((".html", ".js", ".css", ".xml", ".txt", ".webmanifest")):
+                    with open(os.path.join(dirpath, name), encoding="utf-8") as fh:
+                        if FORBIDDEN_CONTACT_DOMAIN in fh.read().lower():
+                            hits.append(name)
+        self.assertEqual([], hits)
+
+    def test_dist_is_ignored_by_git(self):
+        with open(os.path.join(ROOT, ".gitignore"), encoding="utf-8") as fh:
+            self.assertIn("dist-site/", fh.read())
 
 
 class TestPrintable(unittest.TestCase):
