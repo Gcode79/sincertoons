@@ -599,6 +599,13 @@ class TestDocumentation(unittest.TestCase):
         ]
         self.assertEqual([], undocumented, "files missing from the README inventory")
 
+    def test_versions_agree_everywhere(self):
+        build = re.search(r'<meta name="build" content="v([0-9.]+)">', read("index.html")).group(1)
+        readme = re.search(r"Current source version: \*\*v([0-9.]+)\*\*", read("README.md")).group(1)
+        top = re.search(r"^## v([0-9.]+) ", read("CHANGELOG.md"), re.M).group(1)
+        self.assertEqual(build, readme, "README version differs from index.html build stamp")
+        self.assertEqual(build, top, "newest CHANGELOG entry differs from index.html build stamp")
+
     def test_changelog_mentions_current_build(self):
         index = read("index.html")
         build = re.search(r'<meta name="build" content="([^"]+)">', index)

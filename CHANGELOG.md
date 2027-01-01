@@ -3,6 +3,46 @@
 Versions are the studio's build folders (`capture-site-vX.Y`). Every entry names
 what changed in the served source, so a live page can be matched to a commit.
 
+## v5.5 — unreleased (audit pass, not yet deployed)
+
+A full audit of the v5.4 source. Each fix is its own commit on the branch.
+
+### Accessibility and contrast
+- Four body-text colours failed WCAG AA (4.5:1). Fixed: the no-JavaScript form
+  fallback (2.2:1 and 2.9:1 before), the landing and reference footers (4.2:1),
+  the printable's brand line (3.8:1) and its draw-box prompt (2.6:1).
+- The finder's status messages were `role="status"` elements that started
+  hidden, so they were not reliably announced. A persistent visually hidden
+  live region now carries them.
+- The skip link's target (`#signup`) accepts focus, so skipping lands in the form.
+- Removed the unused `.readlabel` style left over from v5.3.
+
+### Headers, crawling and the manifest
+- Cache-Control was set on `/*` and again on `/assets/*`, so Cloudflare would
+  combine two conflicting policies. It now appears only on the specific paths.
+- Added Strict-Transport-Security (max-age only; no preload, no subdomains).
+  Dropped the deprecated `interest-cohort` from Permissions-Policy.
+- `robots.txt` no longer disallows the Kindness Sheet. A blocked crawler never
+  sees `X-Robots-Tag: noindex`, so the block defeated the noindex.
+- The manifest's icon and start paths are relative, matching the HTML.
+
+### Images
+- The JPEG fallbacks were never fetched (`srcset` supersedes `src`). Removed.
+- `scripts/build-images.sh` rebuilds the served WebPs from the masters; re-running
+  it reproduces them byte for byte.
+
+### Privacy note and documentation
+- The privacy note said a child had "no place" to give details. The form accepts
+  any address, so that sentence now says the form is not designed for children.
+- Removed the unverifiable statement that the studio is not paid for the
+  resource links; the note now says it will disclose any affiliate link.
+- The note now says the embedded Google Form may set Google's own cookies.
+- Test counts are no longer hard-coded in the docs, so they cannot drift.
+
+### Tests
+- New accessibility, header, crawl and image invariants. Contrast is computed
+  from the stylesheets themselves; several checks were mutation-tested.
+
 ## v5.4 — 2026-12-31
 
 Review pass: correctness, accessibility, weight, and the gates that were meant
@@ -40,7 +80,7 @@ to catch these things by hand.
 
 ### Performance
 - Portraits: 1.09 MB of 560×560 PNGs → 51 KB of WebP (`176w`/`320w` via
-  `srcset`) with 53 KB of JPEG fallback. Masters moved to `assets/masters/` and
+  `srcset`) with 53 KB of JPEG fallback (the JPEG fallbacks were removed in v5.5). Masters moved to `assets/masters/` and
   are never served.
 - All images carry `width`/`height` and `decoding="async"`.
 
@@ -65,7 +105,7 @@ to catch these things by hand.
 - Umami is scoped with `data-domains="sinceretoons.pages.dev"`.
 
 ### Documentation and developer experience
-- `tests/test_site.py` — 31 dependency-free tests: missing assets, stale ids,
+- `tests/test_site.py` — a dependency-free test suite: missing assets, stale ids,
   duplicate ids, viewport, landmarks, single form embed, brand spell gate, CSP
   compliance, payload budget, printable self-containment, sitemap/manifest
   validity, and README inventory drift.

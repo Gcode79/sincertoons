@@ -8,7 +8,7 @@ Sinceretoons is a 3D animated toon channel about the Sincere family — Marcus, 
 >
 > **Scope — what this site does NOT do:** it sells nothing, takes no payments, hosts no videos, and collects nothing beyond the signup fields named above. The episodes live on Instagram and YouTube, not here.
 
-Current source version: **v5.4** (see `CHANGELOG.md`, and `<meta name="build">` in `index.html`).
+Current source version: **v5.5** (see `CHANGELOG.md`, and `<meta name="build">` in `index.html`). Live: v5.4, deployed from commit `849836c`; v5.5 is not deployed yet.
 
 ## The offer — the Family Kindness Sheet
 
@@ -67,7 +67,7 @@ They were inline through v5.3. Splitting them is what allows `_headers` to send 
 
 ## Live surfaces
 
-- **Website:** https://sinceretoons.pages.dev — serving the v5.4 bundle from 2026-12-31 (`CHANGELOG.md`).
+- **Website:** https://sinceretoons.pages.dev — serving v5.4 (deployed from `849836c`). v5.5 is in the repository and awaits deployment (`CHANGELOG.md`).
 - **Instagram:** @sinceretoons
 - **Threads:** @sinceretoons
 - **YouTube:** @sinceretoons (https://www.youtube.com/@sinceretoons)
@@ -96,7 +96,7 @@ Note that `_headers` is only applied by Cloudflare Pages. A local server will no
 The manual gates this project used to rely on (a responsive gate, a brand spell gate, edge verification) are now partly automated, because they leaked: the capture form's own title shipped with the channel name misspelled, and this README's file inventory was already stale one commit later.
 
 ```
-python3 -m unittest discover -s tests -v   # or: npm test    → 31 tests, no dependencies
+python3 -m unittest discover -s tests -v   # or: npm test    → the full suite, no dependencies
 npm run validate                           # html-validate on all four pages
 npm run check                              # both
 ```
@@ -151,9 +151,9 @@ The privacy text was written from the facts this repository and its README can a
      ```
      (add `--branch main` for a production deploy; omit it for a preview URL). Never run `wrangler pages deploy .` against the repository root: that would publish `assets/masters/` and the tests.
   2. **Dashboard upload** — upload the staged folder `dist-site/` (see below), never the repository root.
-- **A new version is also cut as its own version folder** (`capture-site-v5.4`) in the studio workspace, bundled and fingerprinted (byte size + SHA-256), deployed on Joshua's word, and then **edge-verified** — the live read-back is the verdict, not the upload.
+- **A new version is also cut as its own version folder** (`capture-site-v5.5`) in the studio workspace, bundled and fingerprinted (byte size + SHA-256), deployed on Joshua's word, and then **edge-verified** — the live read-back is the verdict, not the upload.
 - **Edge verification checklist** (do these against the live URL, not a local preview):
-  - `<meta name="build">` reads `v5.4`.
+  - `<meta name="build">` reads `v5.5`.
   - The Google Form renders inside its box, and the "open it in a new tab" fallback link is present beneath it.
   - The browser console shows no CSP violations and no 404s.
   - `curl -sI https://sinceretoons.pages.dev/` shows the CSP, `nosniff`, and `Referrer-Policy` headers.
