@@ -184,7 +184,7 @@ These are product and legal calls, not code defects. Each has been left as-is ra
 
 - The page stores nothing: no cookies of its own, no local database, no accounts. Signup data goes to the Google Form and nowhere else.
 - External requests the page makes: its own assets, the Umami analytics script, and the embedded Google Form. When a visitor uses the neighbourhood finder, their city text leaves the page in the outbound link they tap — to JustServe or another official search — and never to us.
-- The site ships a Content-Security-Policy in `_headers` that forbids inline script, inline event handlers, framing by other sites, and any external origin other than Google's form and the analytics host.
+- The site ships a Content-Security-Policy in `_headers` that forbids inline script, inline event handlers, inline style attributes, framing by other sites, and any external origin other than Google's form and the analytics host. Inline `<style>` is allowed only for the printable, by SHA-256 hash; `'unsafe-inline'` appears nowhere in the policy. A test fails if the printable's CSS changes without its hash being updated.
 - Changes to this site follow the studio's web-pages SOP: delta-only builds on the untouched current version, a measured responsive gate, a brand spell gate, and edge verification before a version is called live. The repo-level version of those gates runs in `.github/workflows/site-checks.yml`.
 
 ## What is NOT here, and where it lives

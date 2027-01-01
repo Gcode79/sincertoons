@@ -39,8 +39,17 @@ A full audit of the v5.4 source. Each fix is its own commit on the branch.
 - The note now says the embedded Google Form may set Google's own cookies.
 - Test counts are no longer hard-coded in the docs, so they cannot drift.
 
+### Security
+- `style-src` no longer allows `'unsafe-inline'`. The printable's one inline
+  `<style>` block is pinned by SHA-256 instead, and a test guards the hash.
+
+### Hygiene
+- Tests fail if an email address appears inside a public URL or an
+  email-carrying query parameter, if a `javascript:` URL appears, or if invisible
+  or control characters enter served text.
+
 ### Tests
-- New accessibility, header, crawl and image invariants. Contrast is computed
+- New accessibility, header, crawl, image and CSP invariants. Contrast is computed
   from the stylesheets themselves; several checks were mutation-tested.
 
 ## v5.4 — 2026-12-31
